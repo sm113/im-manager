@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4a90d9">
+    <title>IM Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg-primary: #f5f7fa;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a2e;
+            --text-secondary: #5a5a7a;
+            --accent: #4a90d9;
+            --accent-hover: #3a7bc8;
+            --home-color: #e74c3c;
+            --home-hover: #c0392b;
+            --away-color: #3498db;
+            --away-hover: #2980b9;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --border: #e0e4e8;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dark-mode {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-card: #1f2940;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0c0;
+            --border: #2a3a5e;
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.4;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover, .icon-btn:active {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        /* Clock Section */
+        .clock-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .clock-display {
+            font-size: clamp(72px, 15vw, 120px);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            font-family: 'SF Mono', 'Menlo', monospace;
+        }
+
+        .clock-display.warning {
+            color: var(--warning);
+        }
+
+        .clock-display.danger {
+            color: var(--danger);
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .clock-controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .clock-btn {
+            min-width: 100px;
+            height: 50px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clock-btn.start {
+            background: var(--success);
+            color: white;
+        }
+
+        .clock-btn.pause {
+            background: var(--warning);
+            color: white;
+        }
+
+        .clock-btn.reset {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .clock-btn:hover, .clock-btn:active {
+            transform: scale(1.05);
+        }
+
+        .time-presets {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover, .preset-btn:active, .preset-btn.active {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Scoreboard */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .scoreboard {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .score-divider {
+                display: none;
+            }
+        }
+
+        .team-score {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .team-score.home {
+            border-top: 4px solid var(--home-color);
+        }
+
+        .team-score.away {
+            border-top: 4px solid var(--away-color);
+        }
+
+        .team-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .team-name:hover {
+            background: var(--bg-primary);
+        }
+
+        .team-name input {
+            width: 100%;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .score-value {
+            font-size: clamp(60px, 12vw, 100px);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            margin: 16px 0;
+        }
+
+        .team-score.home .score-value {
+            color: var(--home-color);
+        }
+
+        .team-score.away .score-value {
+            color: var(--away-color);
+        }
+
+        .score-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .score-btn {
+            min-width: 60px;
+            height: 50px;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .score-btn.plus {
+            background: var(--success);
+            color: white;
+        }
+
+        .score-btn.minus {
+            background: var(--danger);
+            color: white;
+        }
+
+        .score-btn:hover, .score-btn:active {
+            transform: scale(1.1);
+        }
+
+        .score-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 300;
+            color: var(--text-secondary);
+        }
+
+        /* Point Buttons */
+        .point-options {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .point-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .point-btn.active {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Player Stats */
+        .stats-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 700px) {
+            .stats-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .team-stats {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .team-stats.home {
+            border-top: 4px solid var(--home-color);
+        }
+
+        .team-stats.away {
+            border-top: 4px solid var(--away-color);
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .stats-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .add-player-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .add-player-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .player-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .player-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto auto;
+            gap: 8px;
+            align-items: center;
+            padding: 10px 12px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+        }
+
+        .player-name {
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .player-stat {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: 700;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .stat-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .stat-btn.plus {
+            background: var(--success);
+            color: white;
+        }
+
+        .stat-btn.minus {
+            background: var(--danger);
+            color: white;
+        }
+
+        .stat-btn:active {
+            transform: scale(0.9);
+        }
+
+        .delete-player {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .delete-player:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .empty-roster {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Buzzer Button */
+        .buzzer-section {
+            margin-bottom: 16px;
+        }
+
+        .buzzer-btn {
+            width: 100%;
+            height: 60px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--danger), #c0392b);
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .buzzer-btn:hover, .buzzer-btn:active {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.5);
+        }
+
+        /* Action Bar */
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .action-btn {
+            padding: 12px 24px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: white;
+        }
+
+        .action-btn.danger:hover {
+            border-color: var(--danger);
+            background: var(--danger);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            outline: none;
+        }
+
+        .modal-input:focus {
+            border-color: var(--accent);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-btn.primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .modal-btn.secondary {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text-primary);
+            color: var(--bg-primary);
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1001;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Export Modal */
+        .export-content {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 16px;
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 500px) {
+            .container {
+                padding: 12px;
+            }
+
+            .clock-section {
+                padding: 16px;
+            }
+
+            .clock-btn {
+                min-width: 80px;
+                height: 44px;
+                font-size: 16px;
+            }
+
+            .preset-btn {
+                padding: 8px 14px;
+                font-size: 14px;
+            }
+
+            .score-btn {
+                min-width: 50px;
+                height: 44px;
+            }
+
+            .player-row {
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+            }
+
+            .player-stat {
+                flex-direction: column;
+                gap: 2px;
+            }
+        }
+
+        /* Landscape iPad optimization */
+        @media (min-width: 1000px) and (orientation: landscape) {
+            .main-content {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+
+            .left-column {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .right-column {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .clock-section {
+                margin-bottom: 0;
+            }
+
+            .scoreboard {
+                margin-bottom: 0;
+            }
+
+            .stats-section {
+                grid-template-columns: 1fr;
+                margin-bottom: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>IM Manager</h1>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="toggleDarkMode()" title="Toggle Dark Mode" id="darkModeBtn">
+                <span id="darkModeIcon">&#9789;</span>
+            </button>
+            <button class="icon-btn" onclick="undo()" title="Undo Last Action">&#8630;</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="left-column">
+                <!-- Clock Section -->
+                <section class="clock-section">
+                    <div class="clock-display" id="clockDisplay">20:00</div>
+                    <div class="clock-controls">
+                        <button class="clock-btn start" id="startPauseBtn" onclick="toggleClock()">Start</button>
+                        <button class="clock-btn reset" onclick="resetClock()">Reset</button>
+                    </div>
+                    <div class="time-presets">
+                        <button class="preset-btn" onclick="setTime(20)">20:00</button>
+                        <button class="preset-btn" onclick="setTime(15)">15:00</button>
+                        <button class="preset-btn" onclick="setTime(12)">12:00</button>
+                        <button class="preset-btn" onclick="setTime(10)">10:00</button>
+                        <button class="preset-btn" onclick="setTime(5)">5:00</button>
+                        <button class="preset-btn" onclick="promptCustomTime()">Custom</button>
+                    </div>
+                </section>
+
+                <!-- Scoreboard -->
+                <section class="scoreboard">
+                    <div class="team-score home">
+                        <div class="team-name" onclick="editTeamName('home')" id="homeTeamName">HOME</div>
+                        <div class="score-value" id="homeScore">0</div>
+                        <div class="score-controls">
+                            <button class="score-btn minus" onclick="adjustScore('home', -1)">-</button>
+                            <button class="score-btn plus" onclick="adjustScore('home', getPointValue())">+</button>
+                        </div>
+                        <div class="point-options">
+                            <button class="point-btn active" onclick="setPointValue(1, this)">+1</button>
+                            <button class="point-btn" onclick="setPointValue(2, this)">+2</button>
+                            <button class="point-btn" onclick="setPointValue(3, this)">+3</button>
+                        </div>
+                    </div>
+
+                    <div class="score-divider">:</div>
+
+                    <div class="team-score away">
+                        <div class="team-name" onclick="editTeamName('away')" id="awayTeamName">AWAY</div>
+                        <div class="score-value" id="awayScore">0</div>
+                        <div class="score-controls">
+                            <button class="score-btn minus" onclick="adjustScore('away', -1)">-</button>
+                            <button class="score-btn plus" onclick="adjustScore('away', getPointValue())">+</button>
+                        </div>
+                        <div class="point-options">
+                            <button class="point-btn active" onclick="setPointValue(1, this)">+1</button>
+                            <button class="point-btn" onclick="setPointValue(2, this)">+2</button>
+                            <button class="point-btn" onclick="setPointValue(3, this)">+3</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Buzzer -->
+                <section class="buzzer-section">
+                    <button class="buzzer-btn" onclick="playBuzzer()">&#128227; BUZZER</button>
+                </section>
+            </div>
+
+            <div class="right-column">
+                <!-- Player Stats -->
+                <section class="stats-section">
+                    <div class="team-stats home">
+                        <div class="stats-header">
+                            <span class="stats-title" id="homeStatsTitle">HOME Players</span>
+                            <button class="add-player-btn" onclick="addPlayer('home')">+ Add Player</button>
+                        </div>
+                        <div class="player-list" id="homePlayerList">
+                            <div class="empty-roster">No players added</div>
+                        </div>
+                    </div>
+
+                    <div class="team-stats away">
+                        <div class="stats-header">
+                            <span class="stats-title" id="awayStatsTitle">AWAY Players</span>
+                            <button class="add-player-btn" onclick="addPlayer('away')">+ Add Player</button>
+                        </div>
+                        <div class="player-list" id="awayPlayerList">
+                            <div class="empty-roster">No players added</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Action Bar -->
+                <section class="action-bar">
+                    <button class="action-btn" onclick="exportGame()">&#128190; Export Summary</button>
+                    <button class="action-btn danger" onclick="newGame()">&#128260; New Game</button>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" id="modal">
+            <h2 id="modalTitle">Modal</h2>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Audio for buzzer -->
+    <audio id="buzzerSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1sbGxtbW1ubm5vb3BwcXFxcnJzc3R0dXV2dnZ2d3d3d3d3d3d3d3d2dnZ2dnV1dXR0c3NycnFxcHBvb25ubW1sbGtramppZ2dmZWRjYmFgX15dXFtaWVhXVlVUU1JRUE9OTUxLSklIR0ZFRENCQUE/Pj08Ozo5ODc2NTQzMjEwLy4tLCsqKSgnJiUkIyIhIB8eHRwbGhkYFxYVFBMSERAPDg0MCwoJCAcGBQQDAgEAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5/gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp+goaKjpKWmp6ipqqusra6vsLGys7S1tre4ubq7vL2+v8DBwsPExcbHyMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/z9/v8AAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5/gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp+goaKjpKWmp6ipqqusra6vsLGys7S1tre4ubq7vL2+v8DBwsPExcbHyMnKy8zNzs/Q0dLT1NXW19jZ2tvc3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/z9/v+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==" type="audio/wav">
+    </audio>
+
+    <script>
+        // ==================== State ====================
+        let state = {
+            clock: {
+                time: 20 * 60,
+                running: false,
+                interval: null
+            },
+            pointValue: 1,
+            home: {
+                name: 'HOME',
+                score: 0,
+                players: []
+            },
+            away: {
+                name: 'AWAY',
+                score: 0,
+                players: []
+            },
+            darkMode: false,
+            history: []
+        };
+
+        // ==================== Initialization ====================
+        function init() {
+            loadState();
+            render();
+
+            // Register service worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js');
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('imManagerState');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Merge saved state with defaults, ensuring clock doesn't auto-start
+                    state = {
+                        ...state,
+                        ...parsed,
+                        clock: {
+                            ...state.clock,
+                            time: parsed.clock?.time ?? state.clock.time,
+                            running: false,
+                            interval: null
+                        },
+                        // Ensure arrays exist
+                        home: { ...state.home, ...parsed.home, players: parsed.home?.players || [] },
+                        away: { ...state.away, ...parsed.away, players: parsed.away?.players || [] },
+                        history: parsed.history || []
+                    };
+                }
+            } catch (e) {
+                console.warn('Failed to load saved state, using defaults:', e);
+                localStorage.removeItem('imManagerState');
+            }
+
+            if (state.darkMode) {
+                document.body.classList.add('dark-mode');
+            }
+        }
+
+        function saveState() {
+            const toSave = { ...state };
+            delete toSave.clock.interval;
+            localStorage.setItem('imManagerState', JSON.stringify(toSave));
+        }
+
+        function pushHistory(action) {
+            state.history.push(action);
+            if (state.history.length > 50) state.history.shift();
+            saveState();
+        }
+
+        // ==================== Clock ====================
+        function toggleClock() {
+            if (state.clock.running) {
+                pauseClock();
+            } else {
+                startClock();
+            }
+        }
+
+        function startClock() {
+            if (state.clock.time <= 0) return;
+
+            state.clock.running = true;
+            document.getElementById('startPauseBtn').textContent = 'Pause';
+            document.getElementById('startPauseBtn').classList.remove('start');
+            document.getElementById('startPauseBtn').classList.add('pause');
+
+            state.clock.interval = setInterval(() => {
+                state.clock.time--;
+                updateClockDisplay();
+
+                if (state.clock.time <= 0) {
+                    pauseClock();
+                    playBuzzer();
+                    showToast('Time\'s up!');
+                }
+
+                saveState();
+            }, 1000);
+        }
+
+        function pauseClock() {
+            state.clock.running = false;
+            if (state.clock.interval) {
+                clearInterval(state.clock.interval);
+                state.clock.interval = null;
+            }
+
+            document.getElementById('startPauseBtn').textContent = 'Start';
+            document.getElementById('startPauseBtn').classList.remove('pause');
+            document.getElementById('startPauseBtn').classList.add('start');
+            saveState();
+        }
+
+        function resetClock() {
+            pauseClock();
+            state.clock.time = 20 * 60;
+            updateClockDisplay();
+            saveState();
+        }
+
+        function setTime(minutes) {
+            pauseClock();
+            state.clock.time = minutes * 60;
+            updateClockDisplay();
+            saveState();
+
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        function promptCustomTime() {
+            showModal('Set Custom Time', `
+                <input type="number" class="modal-input" id="customMinutes" placeholder="Minutes" min="0" max="99" value="20">
+                <input type="number" class="modal-input" id="customSeconds" placeholder="Seconds" min="0" max="59" value="0">
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+                    <button class="modal-btn primary" onclick="applyCustomTime()">Set</button>
+                </div>
+            `);
+            document.getElementById('customMinutes').focus();
+        }
+
+        function applyCustomTime() {
+            const minutes = parseInt(document.getElementById('customMinutes').value) || 0;
+            const seconds = parseInt(document.getElementById('customSeconds').value) || 0;
+            pauseClock();
+            state.clock.time = (minutes * 60) + seconds;
+            updateClockDisplay();
+            saveState();
+            closeModal();
+        }
+
+        function updateClockDisplay() {
+            const minutes = Math.floor(state.clock.time / 60);
+            const seconds = state.clock.time % 60;
+            const display = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            const clockEl = document.getElementById('clockDisplay');
+            clockEl.textContent = display;
+
+            clockEl.classList.remove('warning', 'danger');
+            if (state.clock.time <= 60 && state.clock.time > 10) {
+                clockEl.classList.add('warning');
+            } else if (state.clock.time <= 10) {
+                clockEl.classList.add('danger');
+            }
+        }
+
+        // ==================== Score ====================
+        function getPointValue() {
+            return state.pointValue;
+        }
+
+        function setPointValue(value, btn) {
+            state.pointValue = value;
+            document.querySelectorAll('.point-btn').forEach(b => b.classList.remove('active'));
+            if (btn) {
+                // Find all buttons with the same value and activate them
+                document.querySelectorAll('.point-btn').forEach(b => {
+                    if (b.textContent === `+${value}`) b.classList.add('active');
+                });
+            }
+        }
+
+        function adjustScore(team, amount) {
+            const oldScore = state[team].score;
+            state[team].score = Math.max(0, state[team].score + amount);
+
+            pushHistory({ type: 'score', team, oldScore, newScore: state[team].score });
+            render();
+            saveState();
+        }
+
+        function editTeamName(team) {
+            const currentName = state[team].name;
+            showModal(`Edit ${team === 'home' ? 'Home' : 'Away'} Team Name`, `
+                <input type="text" class="modal-input" id="teamNameInput" value="${currentName}" maxlength="20">
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+                    <button class="modal-btn primary" onclick="saveTeamName('${team}')">Save</button>
+                </div>
+            `);
+            const input = document.getElementById('teamNameInput');
+            input.focus();
+            input.select();
+        }
+
+        function saveTeamName(team) {
+            const name = document.getElementById('teamNameInput').value.trim() || (team === 'home' ? 'HOME' : 'AWAY');
+            state[team].name = name.toUpperCase();
+            render();
+            saveState();
+            closeModal();
+        }
+
+        // ==================== Players ====================
+        function addPlayer(team) {
+            showModal(`Add Player to ${state[team].name}`, `
+                <input type="text" class="modal-input" id="playerNameInput" placeholder="Name or #" maxlength="15">
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+                    <button class="modal-btn primary" onclick="savePlayer('${team}')">Add</button>
+                </div>
+            `);
+            document.getElementById('playerNameInput').focus();
+        }
+
+        function savePlayer(team) {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if (!name) return;
+
+            const newPlayer = {
+                id: Date.now(),
+                name: name,
+                points: 0,
+                assists: 0
+            };
+            state[team].players.push(newPlayer);
+
+            pushHistory({ type: 'addPlayer', team, playerId: newPlayer.id });
+            render();
+            saveState();
+            closeModal();
+        }
+
+        function adjustPlayerStat(team, playerId, stat, amount) {
+            const player = state[team].players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const oldValue = player[stat];
+            player[stat] = Math.max(0, player[stat] + amount);
+
+            pushHistory({ type: 'playerStat', team, playerId, stat, oldValue, newValue: player[stat] });
+            render();
+            saveState();
+        }
+
+        function deletePlayer(team, playerId) {
+            const index = state[team].players.findIndex(p => p.id === playerId);
+            if (index > -1) {
+                const removed = state[team].players.splice(index, 1)[0];
+                pushHistory({ type: 'deletePlayer', team, player: removed, index });
+                render();
+                saveState();
+            }
+        }
+
+        function renderPlayers(team) {
+            const container = document.getElementById(`${team}PlayerList`);
+            const players = state[team].players;
+
+            if (players.length === 0) {
+                container.innerHTML = '<div class="empty-roster">No players added</div>';
+                return;
+            }
+
+            // Sort by points descending
+            const sorted = [...players].sort((a, b) => b.points - a.points);
+
+            container.innerHTML = sorted.map(p => `
+                <div class="player-row">
+                    <span class="player-name">${p.name}</span>
+                    <div class="player-stat">
+                        <span class="stat-label">PTS</span>
+                        <button class="stat-btn minus" onclick="adjustPlayerStat('${team}', ${p.id}, 'points', -1)">-</button>
+                        <span class="stat-value">${p.points}</span>
+                        <button class="stat-btn plus" onclick="adjustPlayerStat('${team}', ${p.id}, 'points', ${state.pointValue})">+</button>
+                    </div>
+                    <div class="player-stat">
+                        <span class="stat-label">AST</span>
+                        <button class="stat-btn minus" onclick="adjustPlayerStat('${team}', ${p.id}, 'assists', -1)">-</button>
+                        <span class="stat-value">${p.assists}</span>
+                        <button class="stat-btn plus" onclick="adjustPlayerStat('${team}', ${p.id}, 'assists', 1)">+</button>
+                    </div>
+                    <button class="delete-player" onclick="deletePlayer('${team}', ${p.id})">&#10005;</button>
+                </div>
+            `).join('');
+        }
+
+        // ==================== Dark Mode ====================
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.body.classList.toggle('dark-mode');
+            document.getElementById('darkModeIcon').innerHTML = state.darkMode ? '&#9788;' : '&#9789;';
+            saveState();
+        }
+
+        // ==================== Undo ====================
+        function undo() {
+            const action = state.history.pop();
+            if (!action) {
+                showToast('Nothing to undo');
+                return;
+            }
+
+            switch (action.type) {
+                case 'score':
+                    state[action.team].score = action.oldScore;
+                    break;
+                case 'playerStat':
+                    const player = state[action.team].players.find(p => p.id === action.playerId);
+                    if (player) player[action.stat] = action.oldValue;
+                    break;
+                case 'deletePlayer':
+                    state[action.team].players.splice(action.index, 0, action.player);
+                    break;
+                case 'addPlayer':
+                    const idx = state[action.team].players.findIndex(p => p.id === action.playerId);
+                    if (idx > -1) state[action.team].players.splice(idx, 1);
+                    break;
+            }
+
+            render();
+            saveState();
+            showToast('Undone!');
+        }
+
+        // ==================== Buzzer ====================
+        function playBuzzer() {
+            const audio = document.getElementById('buzzerSound');
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+
+            // Also try vibration
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        }
+
+        // ==================== Export ====================
+        function exportGame() {
+            const now = new Date().toLocaleString();
+            const minutes = Math.floor(state.clock.time / 60);
+            const seconds = state.clock.time % 60;
+
+            let summary = `IM MANAGER - GAME SUMMARY
+========================
+${now}
+
+FINAL SCORE
+${state.home.name}: ${state.home.score}
+${state.away.name}: ${state.away.score}
+
+Clock: ${minutes}:${seconds.toString().padStart(2, '0')}
+
+`;
+
+            if (state.home.players.length > 0) {
+                summary += `\n${state.home.name} PLAYERS\n`;
+                summary += '-'.repeat(30) + '\n';
+                state.home.players.forEach(p => {
+                    summary += `${p.name.padEnd(15)} PTS: ${p.points.toString().padStart(2)}  AST: ${p.assists}\n`;
+                });
+            }
+
+            if (state.away.players.length > 0) {
+                summary += `\n${state.away.name} PLAYERS\n`;
+                summary += '-'.repeat(30) + '\n';
+                state.away.players.forEach(p => {
+                    summary += `${p.name.padEnd(15)} PTS: ${p.points.toString().padStart(2)}  AST: ${p.assists}\n`;
+                });
+            }
+
+            showModal('Game Summary', `
+                <div class="export-content">${summary}</div>
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closeModal()">Close</button>
+                    <button class="modal-btn primary" onclick="copyExport()">Copy to Clipboard</button>
+                </div>
+            `);
+        }
+
+        function copyExport() {
+            const text = document.querySelector('.export-content').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(() => {
+                showToast('Copy failed');
+            });
+        }
+
+        // ==================== New Game ====================
+        function newGame() {
+            showModal('Start New Game?', `
+                <p style="margin-bottom: 16px; color: var(--text-secondary);">This will reset scores and player stats. Team names will be kept.</p>
+                <div class="modal-buttons">
+                    <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+                    <button class="modal-btn primary" onclick="confirmNewGame()">New Game</button>
+                </div>
+            `);
+        }
+
+        function confirmNewGame() {
+            state.home.score = 0;
+            state.away.score = 0;
+            state.home.players.forEach(p => { p.points = 0; p.assists = 0; });
+            state.away.players.forEach(p => { p.points = 0; p.assists = 0; });
+            state.clock.time = 20 * 60;
+            state.history = [];
+            pauseClock();
+
+            render();
+            saveState();
+            closeModal();
+            showToast('New game started!');
+        }
+
+        // ==================== Modal ====================
+        function showModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function closeModal(event) {
+            if (!event || event.target === document.getElementById('modalOverlay')) {
+                document.getElementById('modalOverlay').classList.remove('active');
+            }
+        }
+
+        // ==================== Toast ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // ==================== Render ====================
+        function render() {
+            // Clock
+            updateClockDisplay();
+
+            // Scores
+            document.getElementById('homeScore').textContent = state.home.score;
+            document.getElementById('awayScore').textContent = state.away.score;
+
+            // Team names
+            document.getElementById('homeTeamName').textContent = state.home.name;
+            document.getElementById('awayTeamName').textContent = state.away.name;
+            document.getElementById('homeStatsTitle').textContent = `${state.home.name} Players`;
+            document.getElementById('awayStatsTitle').textContent = `${state.away.name} Players`;
+
+            // Dark mode icon
+            document.getElementById('darkModeIcon').innerHTML = state.darkMode ? '&#9788;' : '&#9789;';
+
+            // Players
+            renderPlayers('home');
+            renderPlayers('away');
+        }
+
+        // ==================== Keyboard Shortcuts ====================
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+
+            switch (e.key) {
+                case ' ':
+                    e.preventDefault();
+                    toggleClock();
+                    break;
+                case 'z':
+                    if (e.metaKey || e.ctrlKey) {
+                        e.preventDefault();
+                        undo();
+                    }
+                    break;
+                case 'b':
+                    playBuzzer();
+                    break;
+            }
+        });
+
+        // ==================== Start ====================
+        init();
+    </script>
+</body>
+</html>
